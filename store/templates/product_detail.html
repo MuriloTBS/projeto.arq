@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} - TechShop{% endblock %}
+
+{% block content %}
+<div class="product-detail">
+    <div class="product-image-section">
+        {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" class="product-detail-image">
+        {% else %}
+            <div class="product-image-placeholder-large">📦</div>
+        {% endif %}
+    </div>
+
+    <div class="product-info-section">
+        <h1>{{ product.name }}</h1>
+        
+        <div class="type-badge">{{ product.get_product_type_display }}</div>
+        
+        <p class="description">{{ product.description }}</p>
+
+        <div class="price-section">
+            <p class="price">R$ {{ product.price|floatformat:2 }}</p>
+            <div class="stock-info">
+                {% if product.stock > 0 %}
+                    <span class="in-stock">✓ Em estoque - {{ product.stock }} unidades</span>
+                {% else %}
+                    <span class="out-of-stock">✗ Fora de estoque</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn btn-primary" onclick="addToCart({{ product.id }}, '{{ product.name }}', {{ product.price }})">
+                🛒 Adicionar ao Carrinho
+            </button>
+            <a href="{% url 'products' %}" class="btn btn-secondary">← Voltar</a>
+        </div>
+
+        <div class="product-specs">
+            <h3>Especificações</h3>
+            <ul>
+                <li><strong>Tipo:</strong> {{ product.get_product_type_display }}</li>
+                <li><strong>Preço:</strong> R$ {{ product.price|floatformat:2 }}</li>
+                <li><strong>Disponibilidade:</strong> 
+                    {% if product.stock > 0 %}
+                        {{ product.stock }} unidades
+                    {% else %}
+                        Indisponível
+                    {% endif %}
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    function addToCart(productId, name, price) {
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+        const exists = cart.find(item => item.id === productId);
+        
+        if (exists) {
+            exists.quantity += 1;
+        } else {
+            cart.push({
+                id: productId,
+                name: name,
+                price: price,
+                quantity: 1
+            });
+        }
+        
+        localStorage.setItem('cart', JSON.stringify(cart));
+        alert(`${name} adicionado ao carrinho!`);
+    }
+</script>
+{% endblock %}

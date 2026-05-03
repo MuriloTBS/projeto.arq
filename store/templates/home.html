@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Home - TechShop{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h1>Bem-vindo à TechShop</h1>
+    <p>Os melhores produtos de tecnologia com os melhores preços</p>
+    <a href="{% url 'products' %}" class="btn btn-primary">Ver Produtos</a>
+</div>
+
+<section class="dashboard">
+    <h2>Dashboard</h2>
+    <div class="stats">
+        <div class="stat-card">
+            <h3>{{ products_count|default:0 }}</h3>
+            <p>Produtos</p>
+        </div>
+        <div class="stat-card">
+            <h3>{{ orders_count }}</h3>
+            <p>Pedidos</p>
+        </div>
+        <div class="stat-card">
+            <h3>{{ customers_count }}</h3>
+            <p>Clientes</p>
+        </div>
+        <div class="stat-card">
+            <h3>R$ {{ total_revenue|floatformat:2 }}</h3>
+            <p>Faturamento</p>
+        </div>
+    </div>
+</section>
+
+<section class="products-preview">
+    <h2>Produtos em Destaque</h2>
+    <div class="products-grid">
+        {% for product in products %}
+        <div class="product-card">
+            {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="product-image">
+            {% else %}
+                <div class="product-image-placeholder">📦</div>
+            {% endif %}
+            <h3>{{ product.name }}</h3>
+            <p class="price">R$ {{ product.price|floatformat:2 }}</p>
+            <span class="badge">{{ product.get_product_type_display }}</span>
+            <div class="stock">
+                {% if product.stock > 0 %}
+                    <span class="in-stock">✓ Em estoque</span>
+                {% else %}
+                    <span class="out-of-stock">✗ Fora de estoque</span>
+                {% endif %}
+            </div>
+            <a href="{% url 'product_detail' product.id %}" class="btn btn-secondary">Ver Detalhes</a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

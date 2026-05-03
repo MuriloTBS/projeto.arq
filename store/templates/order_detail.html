@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}{{ order.order_number }} - TechShop{% endblock %}
+
+{% block content %}
+<div class="order-detail">
+    <h1>Pedido {{ order.order_number }}</h1>
+
+    <div class="order-header">
+        <div class="order-info">
+            <p><strong>Cliente:</strong> {{ order.customer.name }}</p>
+            <p><strong>Email:</strong> {{ order.customer.email }}</p>
+            <p><strong>Status:</strong> <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span></p>
+            <p><strong>Data do Pedido:</strong> {{ order.created_at|date:"d/m/Y H:i" }}</p>
+        </div>
+
+        <div class="order-method">
+            <p><strong>Método de Entrega:</strong> {{ order.get_shipping_method_display }}</p>
+        </div>
+    </div>
+
+    <h2>Itens do Pedido</h2>
+    <table class="order-items-table">
+        <thead>
+            <tr>
+                <th>Produto</th>
+                <th>Quantidade</th>
+                <th>Preço Unitário</th>
+                <th>Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items.all %}
+            <tr>
+                <td><a href="{% url 'product_detail' item.product.id %}">{{ item.product.name }}</a></td>
+                <td>{{ item.quantity }}</td>
+                <td>R$ {{ item.price|floatformat:2 }}</td>
+                <td>R$ {{ item.subtotal|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="order-summary">
+        <table class="summary-table">
+            <tr>
+                <td>Subtotal:</td>
+                <td>R$ {{ order.subtotal|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td>Imposto (12%):</td>
+                <td>R$ {{ order.tax|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td>Frete ({{ order.get_shipping_method_display }}):</td>
+                <td>R$ {{ order.shipping_cost|floatformat:2 }}</td>
+            </tr>
+            <tr class="total-row">
+                <td><strong>TOTAL:</strong></td>
+                <td><strong>R$ {{ order.total|floatformat:2 }}</strong></td>
+            </tr>
+        </table>
+    </div>
+
+    <h2>Notificações</h2>
+    <div class="notifications-list">
+        {% for notification in order.notifications.all %}
+        <div class="notification-item">
+            <span class="notification-type">{{ notification.get_notification_type_display }}</span>
+            <span class="notification-status">{{ notification.get_status_display }}</span>
+            <span class="notification-recipient">{{ notification.recipient }}</span>
+            <span class="notification-time">{{ notification.sent_at|date:"d/m/Y H:i" }}</span>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="actions">
+        <a href="{% url 'orders' %}" class="btn btn-secondary">← Voltar aos Pedidos</a>
+    </div>
+</div>
+{% endblock %}

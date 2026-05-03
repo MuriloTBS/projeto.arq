@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Checkout - TechShop{% endblock %}
+
+{% block content %}
+<h1>Checkout</h1>
+
+<div class="checkout-container">
+    <div class="checkout-form">
+        <h2>Seus Dados</h2>
+        <form id="checkoutForm">
+            <div class="form-group">
+                <label>Nome:</label>
+                <input type="text" name="name" required>
+            </div>
+
+            <div class="form-group">
+                <label>Email:</label>
+                <input type="email" name="email" required>
+            </div>
+
+            <div class="form-group">
+                <label>Telefone:</label>
+                <input type="tel" name="phone">
+            </div>
+
+            <div class="form-group">
+                <label>Endereço:</label>
+                <textarea name="address" required></textarea>
+            </div>
+
+            <h2>Método de Entrega</h2>
+            <div class="form-group">
+                <label>
+                    <input type="radio" name="shipping_method" value="pac" checked> PAC (Padrão) - R$ 15,00
+                </label>
+                <label>
+                    <input type="radio" name="shipping_method" value="sedex"> SEDEX (Expresso) - R$ 35,00
+                </label>
+                <label>
+                    <input type="radio" name="shipping_method" value="digital"> Entrega Digital - Grátis
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-large">Confirmar Pedido</button>
+        </form>
+    </div>
+
+    <div class="cart-summary">
+        <h2>Resumo do Carrinho</h2>
+        <div id="cartItems"></div>
+        <div class="cart-totals">
+            <p><strong>Subtotal:</strong> <span id="subtotal">R$ 0,00</span></p>
+            <p><strong>Imposto (12%):</strong> <span id="tax">R$ 0,00</span></p>
+            <p><strong>Frete:</strong> <span id="shipping">R$ 0,00</span></p>
+            <p class="total"><strong>Total:</strong> <span id="total">R$ 0,00</span></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    function loadCart() {
+        const cart = JSON.parse(localStorage.getItem('cart')) || [];
+        const cartItems = document.getElementById('cartItems');
+        cartItems.innerHTML = '';
+
+        if (cart.length === 0) {
+            cartItems.innerHTML = '<p>Carrinho vazio</p>';
+            return;
+        }
+
+        cart.forEach(item => {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'cart-item';
+            itemDiv.innerHTML = `
+                <div>${item.name}</div>
+                <div>R$ ${item.price.toFixed(2)}</div>
+                <input type="number" min="1" value="${item.quantity}" 
+                       onchange="updateQuantity(${item.id}, this.value)">
+            `;
+            cartItems.appendChild(itemDiv);
+        });
+
+        updateTotals();
+    }
+
+    function updateQuantity(productId, quantity) {
+        const cart = JSON.parse(localStorage.getItem('cart')) || [];
+        const item = cart.find(i => i.id === productId);
+        if (item) {
+            item.quantity = parseInt(quantity);
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateTotals();
+        }
+    }
+
+    function updateTotals() {
+        const cart = JSON.parse(localStorage.getItem('cart')) || [];
+        const shippingMethod = document.querySelector('input[name="shipping_method"]:checked').value;
+        
+        let subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        let tax = subtotal * 0.12;
+        let shipping = 0;
+
+        if (shippingMethod === 'pac') {
+            shipping = subtotal >= 250 ? 0 : 15;
+        } else if (shippingMethod === 'sedex') {
+            shipping = subtotal >= 250 ? 0 : 35;
+        }
+
+        let total = subtotal + tax + shipping;
+
+        document.getElementById('subtotal').textContent = `R$ ${subtotal.toFixed(2)}`;
+        document.getElementById('tax').textContent = `R$ ${tax.toFixed(2)}`;
+        document.getElementById('shipping').textContent = `R$ ${shipping.toFixed(2)}`;
+        document.getElementById('total').textContent = `R$ ${total.toFixed(2)}`;
+    }
+
+    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const cart = JSON.parse(localStorage.getItem('cart')) || [];
+        if (cart.length === 0) {
+            alert('Carrinho vazio!');
+            return;
+        }
+
+        const formData = new FormData(e.target);
+        const data = {
+            name: formData.get('name'),
+            email: formData.get('email'),
+            phone: formData.get('phone'),
+            address: formData.get('address'),
+            shipping_method: formData.get('shipping_method'),
+            items: cart.map(item => ({
+                product_id: item.id,
+                quantity: item.quantity
+            }))
+        };
+
+        try {
+            const response = await fetch('/api/orders/create_order/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                const order = await response.json();
+                localStorage.removeItem('cart');
+                alert(`Pedido criado com sucesso! Número: ${order.order_number}`);
+                window.location.href = `/orders/${order.id}/`;
+            } else {
+                alert('Erro ao criar pedido!');
+            }
+        } catch (error) {
+            console.error('Erro:', error);
+            alert('Erro ao criar pedido!');
+        }
+    });
+
+    document.querySelectorAll('input[name="shipping_method"]').forEach(input => {
+        input.addEventListener('change', updateTotals);
+    });
+
+    loadCart();
+</script>
+{% endblock %}

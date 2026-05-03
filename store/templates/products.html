@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Produtos - TechShop{% endblock %}
+
+{% block content %}
+<h1>Nossos Produtos</h1>
+
+<div class="filters">
+    <input type="text" id="search" placeholder="Buscar produtos...">
+    <select id="type-filter">
+        <option value="">Todos os tipos</option>
+        <option value="physical">Produto Físico</option>
+        <option value="digital">Produto Digital</option>
+    </select>
+</div>
+
+<div class="products-grid">
+    {% for product in products %}
+    <div class="product-card">
+        {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" class="product-image">
+        {% else %}
+            <div class="product-image-placeholder">📦</div>
+        {% endif %}
+        <h3>{{ product.name }}</h3>
+        <p class="description">{{ product.description|truncatewords:10 }}</p>
+        <p class="price">R$ {{ product.price|floatformat:2 }}</p>
+        <span class="badge">{{ product.get_product_type_display }}</span>
+        <div class="stock">
+            {% if product.stock > 0 %}
+                <span class="in-stock">✓ Em estoque ({{ product.stock }})</span>
+            {% else %}
+                <span class="out-of-stock">✗ Fora de estoque</span>
+            {% endif %}
+        </div>
+        <a href="{% url 'product_detail' product.id %}" class="btn btn-primary">Ver Detalhes</a>
+    </div>
+    {% empty %}
+    <p style="grid-column: 1/-1; text-align: center;">Nenhum produto encontrado.</p>
+    {% endfor %}
+</div>
+{% endblock %}
